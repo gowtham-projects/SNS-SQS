@@ -1,0 +1,83 @@
+Order Notification System with SNS + SQS
+
+Amazon SNS → to send messages to multiple subscribers.
+Amazon SQS → to queue and process messages.
+
+Architecture:
+[ Lambda or Manual Publish ] → SNS Topic → (1) SQS Queue  
+                                              (2) Email Notification
+
+
+Step 1 — Create SNS Topic
+Go to AWS Console → SNS → Topics → Create topic.
+Name: order-notifications.
+Click Create topic.
+
+Step 2 — Create SQS Queue
+Go to AWS Console → SQS → Create queue.
+Name: order-queue.
+Leave other settings default → Create queue.
+
+Step 3 — Subscribe SQS Queue to SNS Topic or SNS to SQS
+Go to your SNS Topic → Create subscription.
+Protocol: Amazon SQS.
+Endpoint: Select order-queue.
+Click Create subscription.
+
+==> To publish/send messages to SQS from SNS is possible by the above step, if it has not happened, use the below step:
+
+You may need to allow SNS to send messages to SQS:
+
+Go to SQS → Access Policy → Edit JSON → Add:
+
+{
+  "Version": "2012-10-17",
+  "Id": "SQSPolicy",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "sns.amazonaws.com" },
+      "Action": "SQS:SendMessage",
+      "Resource": "arn:aws:sqs:YOUR_REGION:YOUR_ACCOUNT_ID:order-queue",
+      "Condition": {
+        "ArnEquals": {
+          "aws:SourceArn": "arn:aws:sns:YOUR_REGION:YOUR_ACCOUNT_ID:order-notifications"
+        }
+      }
+    }
+  ]
+}
+
+Step 4 — Add Email Subscription to SNS
+Go to SNS → Create subscription.
+Protocol: Email.
+Endpoint: Enter your email address.
+Click Create subscription.
+
+==>Open your email and confirm the subscription.
+
+Step 5 — Publish a Test Message
+Go to your SNS Topic → Publish message.
+
+Subject: "Order Received"
+
+Message body:
+{
+  "orderId": "12345",
+  "item": "Laptop",
+  "price": "$1200",
+  "status": "Processing"
+}
+Click the Publish message.
+
+Step 6 — Verify in SQS & provided email box:
+
+Email: You should receive the notification instantly.
+SQS Queue:
+
+Go to SQS → order-queue → Send and receive messages.
+Click Poll for messages → You should see the message.
+
+
+
+*THE END*
